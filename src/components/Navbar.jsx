@@ -18,6 +18,8 @@ import MenuIcon from '@mui/icons-material/Menu'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import logo from '../assets/logo/parakh-brothers-logo.jpeg'
 
+import { scrollToTarget } from '../utils/smoothScroll'
+
 const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false)
   const theme = useTheme()
@@ -36,14 +38,14 @@ const Navbar = () => {
   ]
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    scrollToTarget(0)
   }
 
   const handleHomeClick = () => {
     if (location.pathname !== '/') {
       navigate('/')
       setTimeout(() => {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
+        scrollToTarget(0)
       }, 100)
     } else {
       scrollToTop()
@@ -57,14 +59,14 @@ const Navbar = () => {
       setTimeout(() => {
         const element = document.querySelector(anchorPath)
         if (element) {
-          element.scrollIntoView({ behavior: 'smooth' })
+          scrollToTarget(element)
         }
       }, 100)
     } else {
       // Already on home page, just scroll
       const element = document.querySelector(anchorPath)
       if (element) {
-        element.scrollIntoView({ behavior: 'smooth' })
+        scrollToTarget(element)
       }
     }
   }

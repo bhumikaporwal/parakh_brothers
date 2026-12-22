@@ -9,6 +9,8 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import Loader from './components/Loader'
 import FloatingContacts from './components/FloatingContacts'
+import { MotionConfig } from 'framer-motion'
+import SmoothScroll from './components/motion/SmoothScroll'
 
 // Pages
 import Home from './pages/Home'
@@ -59,7 +61,9 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <MotionConfig reducedMotion="user">
       <Router>
+        <SmoothScroll />
         <div className="App">
           <Navbar />
           <main>
@@ -73,6 +77,7 @@ function App() {
           <FloatingContacts />
         </div>
       </Router>
+      </MotionConfig>
     </ThemeProvider>
   )
 }

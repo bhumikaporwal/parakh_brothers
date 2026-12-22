@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { Box, Container, Typography, Grid, Card, CardContent, Fade, Slide, Zoom } from '@mui/material'
 import { Business, Timeline, Groups, Star, Engineering, Architecture, Palette, Build, Science, Nature, Shield, Agriculture } from '@mui/icons-material'
 
+import { scrollToTarget } from '../utils/smoothScroll'
+
 const CounterAnimation = ({ end, duration = 2000, suffix = '', prefix = '' }) => {
   const [count, setCount] = useState(0)
   const [isVisible, setIsVisible] = useState(false)
@@ -68,7 +70,7 @@ const AboutUs = () => {
       if (targetSection) {
         const element = document.querySelector(`[data-section="${targetSection}"]`)
         if (element) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          scrollToTarget(element)
         }
       }
     }, 100)
