@@ -107,16 +107,16 @@ const STARS = Array.from({ length: 70 }, (_, i) => ({ x: rand(i + 500), y: rand(
 // Camera: horizontal offset (fraction of width) and zoom over the story
 const CAMERA = [
   { p: 0.0, x: 0.21, z: 0.9 },
-  { p: 0.1, x: 0.21, z: 0.96 },
-  { p: 0.14, x: -0.21, z: 1 },
-  { p: 0.34, x: -0.21, z: 1 },
-  { p: 0.36, x: 0.21, z: 1.08 },
+  { p: 0.095, x: 0.21, z: 0.96 },
+  { p: 0.155, x: -0.21, z: 1 },
+  { p: 0.33, x: -0.21, z: 1 },
+  { p: 0.38, x: 0.21, z: 1.08 },
   { p: 0.54, x: 0.21, z: 1.08 },
-  { p: 0.56, x: -0.21, z: 1.08 },
-  { p: 0.72, x: -0.21, z: 1.08 },
-  { p: 0.74, x: 0.21, z: 1 },
-  { p: 0.88, x: 0.21, z: 1 },
-  { p: 0.9, x: -0.21, z: 0.98 },
+  { p: 0.59, x: -0.21, z: 1.08 },
+  { p: 0.71, x: -0.21, z: 1.08 },
+  { p: 0.76, x: 0.21, z: 1 },
+  { p: 0.87, x: 0.21, z: 1 },
+  { p: 0.92, x: -0.21, z: 0.98 },
   { p: 1.0, x: -0.21, z: 0.98 },
 ]
 function camera(p) {
@@ -124,7 +124,7 @@ function camera(p) {
     const a = CAMERA[i - 1]
     const b = CAMERA[i]
     if (p <= b.p) {
-      const k = easeInOut(seg(p, a.p, b.p))
+      const k = 0.5 - 0.5 * Math.cos(Math.PI * seg(p, a.p, b.p))
       return { x: lerp(a.x, b.x, k), z: lerp(a.z, b.z, k) }
     }
   }

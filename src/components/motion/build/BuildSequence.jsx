@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion as Motion, animate, useMotionValue, useScroll, useSpring, useTransform, useReducedMotion } from 'framer-motion'
+import { motion as Motion, animate, useMotionValue, useScroll, useTransform, useReducedMotion } from 'framer-motion'
 import { Box, Typography, Button, useMediaQuery } from '@mui/material'
 import { Link } from 'react-router-dom'
 import { drawScene, PALETTES } from './buildScene'
@@ -8,6 +8,11 @@ import { scrollToTarget } from '../../../utils/smoothScroll'
 // Scene progress reached by the automatic intro on page load (blueprint
 // drawn, house risen). Scrolling then carries the story from here to 1.
 const INTRO_END = 0.09
+
+// How the story follows the scroll: FOLLOW sets how gently it settles, and
+// MAX_SPEED caps it (in story-lengths per second; 0.14 = about 7 s end to end).
+const FOLLOW = 3.2
+const MAX_SPEED = 0.14
 
 // Chapter copy: the hero text from the site, then the catalogue.
 const CHAPTERS = [
@@ -24,8 +29,8 @@ const CHAPTERS = [
     hero: true,
   },
   {
-    from: 0.145,
-    to: 0.35,
+    from: 0.14,
+    to: 0.33,
     side: 'right',
     eyebrow: '01 — Waterproofing',
     title: 'Sealed against every monsoon.',
@@ -33,15 +38,15 @@ const CHAPTERS = [
   },
   {
     from: 0.365,
-    to: 0.55,
+    to: 0.54,
     side: 'left',
     eyebrow: '02 — Plumbing & Sanitary',
     title: 'Water, right where you need it.',
     lines: ['Pipes & fittings · Ashirwad, Sumolex', 'Taps & toilet seats · Plumber Bathware', 'Water tanks · Waterwell', 'Geysers & heat pumps · AO Smith'],
   },
   {
-    from: 0.565,
-    to: 0.73,
+    from: 0.575,
+    to: 0.71,
     side: 'right',
     eyebrow: '03 — Interior Paints',
     title: 'Every room in your colour.',
@@ -49,7 +54,7 @@ const CHAPTERS = [
   },
   {
     from: 0.745,
-    to: 0.89,
+    to: 0.87,
     side: 'left',
     eyebrow: '04 — Exterior Paints & Textures',
     title: 'Colour that lasts outside.',
@@ -57,7 +62,7 @@ const CHAPTERS = [
     swatches: true,
   },
   {
-    from: 0.9,
+    from: 0.905,
     to: 1.01,
     side: 'right',
     tone: 'light',
@@ -240,15 +245,16 @@ const BuildSequence = () => {
   const paintRef = useRef({ colors: PALETTES[0], prev: null, wipeStart: 0 })
 
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
-  const smooth = useSpring(scrollYProgress, { stiffness: 170, damping: 30, mass: 0.35 })
+  // story progress, eased toward the scroll position at a capped speed
+  const story = useMotionValue(0)
   const intro = useMotionValue(reduce ? 1 : 0)
-  const railFill = useTransform(smooth, [0, 1], ['0%', '100%'])
+  const railFill = useTransform(story, [0, 1], ['0%', '100%'])
   const hintOpacity = useTransform(scrollYProgress, [0, 0.03], [1, 0])
 
   // Automatic intro after the loader
   useEffect(() => {
     if (reduce) return
-    const ctl = animate(intro, 1, { duration: 2.6, ease: [0.65, 0, 0.35, 1], delay: 0.3 })
+    const ctl = animate(intro, 1, { duration: 3.4, ease: [0.45, 0, 0.25, 1], delay: 0.3 })
     return () => ctl.stop()
   }, [intro, reduce])
 
@@ -287,7 +293,7 @@ const BuildSequence = () => {
     const pointer = { x: 0, y: 0, sx: 0, sy: 0 }
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       w = canvas.clientWidth
       h = canvas.clientHeight
       canvas.width = Math.round(w * dpr)
@@ -305,9 +311,19 @@ const BuildSequence = () => {
     if (!reduce) window.addEventListener('pointermove', onMove)
 
     const start = performance.now()
+    let last = start
+    let s = scrollYProgress.get()
     const loop = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      // Follow the scroll gently but never faster than MAX_SPEED, so a hard
+      // flick plays the story at a steady pace instead of fast-forwarding.
+      const target = scrollYProgress.get()
+      const diff = target - s
+      const step = Math.sign(diff) * Math.min(Math.abs(diff) * FOLLOW * dt, MAX_SPEED * dt)
+      s = Math.abs(diff) < 0.0002 ? target : s + step
+      story.set(s)
       if (visible) {
-        const s = smooth.get()
         const i0 = intro.get() * INTRO_END
         const p = reduce ? 1 : s <= 0.0005 ? i0 : Math.max(i0, INTRO_END + s * (1 - INTRO_END))
         pointer.sx += (pointer.x - pointer.sx) * 0.06
@@ -334,7 +350,7 @@ const BuildSequence = () => {
       window.removeEventListener('pointermove', onMove)
       io.disconnect()
     }
-  }, [smooth, intro, mobile, reduce])
+  }, [scrollYProgress, story, intro, mobile, reduce])
 
   const stageH = `calc(100svh - ${navH}px)`
 
@@ -348,7 +364,7 @@ const BuildSequence = () => {
   }
 
   return (
-    <Box ref={sectionRef} component="section" aria-label="Parakh Brothers" sx={{ position: 'relative', height: { xs: '360vh', md: '420vh' }, backgroundColor: '#eaf2fb' }}>
+    <Box ref={sectionRef} component="section" aria-label="Parakh Brothers" sx={{ position: 'relative', height: { xs: '520vh', md: '600vh' }, backgroundColor: '#eaf2fb' }}>
       <Box sx={{ position: 'sticky', top: navH, height: stageH, overflow: 'hidden' }}>
         <canvas ref={canvasRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }} />
 
